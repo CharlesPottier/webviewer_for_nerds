@@ -1,0 +1,328 @@
+/* ─── Custom properties — swap dark↔light by changing [data-theme] ──────── */
+:root,
+[data-theme="dark"] {
+  --bg:            #1a1a1a;
+  --toolbar-bg:    #252525;
+  --toolbar-border:#333;
+  --text:          #e0e0e0;
+  --text-dim:      #888;
+  --border:        #3a3a3a;
+  --page-bg:       #ffffff;  /* PDF canvas itself is always white */
+  --page-shadow:   rgba(0,0,0,0.55);
+  --popover-bg:    #2a2a2a;
+  --popover-border:#444;
+  --btn-bg:        #333;
+  --btn-bg-hover:  #444;
+  --btn-active:    #4a7eda;
+  --input-bg:      #2a2a2a;
+  --input-border:  #555;
+  --highlight:     rgba(255, 215, 0, 0.45);
+  --link-hover:    rgba(80, 140, 255, 0.25);
+  --drop-overlay:  rgba(0,0,0,0.7);
+  --scrollbar-bg:  #222;
+  --scrollbar-thumb: #444;
+}
+
+[data-theme="light"] {
+  --bg:            #e8e8e8;
+  --toolbar-bg:    #f0f0f0;
+  --toolbar-border:#ccc;
+  --text:          #222;
+  --text-dim:      #666;
+  --border:        #ccc;
+  --page-bg:       #ffffff;
+  --page-shadow:   rgba(0,0,0,0.2);
+  --popover-bg:    #fff;
+  --popover-border:#bbb;
+  --btn-bg:        #e0e0e0;
+  --btn-bg-hover:  #d0d0d0;
+  --btn-active:    #1a5fc8;
+  --input-bg:      #fff;
+  --input-border:  #aaa;
+  --highlight:     rgba(255, 180, 0, 0.5);
+  --link-hover:    rgba(30, 90, 220, 0.2);
+  --drop-overlay:  rgba(255,255,255,0.8);
+  --scrollbar-bg:  #ddd;
+  --scrollbar-thumb: #bbb;
+}
+
+/* ─── Reset ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden; /* scrolling happens in #viewer-container */
+}
+
+/* ─── Toolbar ─────────────────────────────────────────────────────────────── */
+#toolbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-border);
+  user-select: none;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar-spacer { flex: 1; }
+
+button, select {
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.4;
+  transition: background 0.12s;
+}
+button:hover { background: var(--btn-bg-hover); }
+button.active { background: var(--btn-active); color: #fff; border-color: transparent; }
+
+select {
+  padding: 4px 4px;
+  min-width: 90px;
+  cursor: pointer;
+}
+
+/* Page indicator */
+#page-indicator {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+#page-input {
+  width: 48px;
+  text-align: center;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 3px 4px;
+}
+#page-input:focus { outline: 2px solid var(--btn-active); outline-offset: 1px; }
+
+/* Remove number input spinners */
+#page-input::-webkit-inner-spin-button,
+#page-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+#page-input[type=number] { -moz-appearance: textfield; }
+
+/* ─── Viewer container ───────────────────────────────────────────────────── */
+#viewer-container {
+  position: fixed;
+  inset: 44px 0 0 0;
+  overflow-y: scroll;
+  overflow-x: auto;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 0 32px;
+  gap: 12px; /* gap between pages */
+  scroll-behavior: smooth; /* smooth only for programmatic scrollTo */
+}
+
+/* Scrollbar styling (Chromium/WebKit) */
+#viewer-container::-webkit-scrollbar { width: 10px; }
+#viewer-container::-webkit-scrollbar-track { background: var(--scrollbar-bg); }
+#viewer-container::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 5px;
+}
+
+/* ─── Pages ──────────────────────────────────────────────────────────────── */
+.page-container {
+  position: relative;   /* anchor for absolute overlays */
+  background: var(--page-bg);
+  box-shadow: 0 2px 12px var(--page-shadow);
+  flex-shrink: 0;
+  /* Width/height set dynamically by viewer.js */
+}
+
+.page-container canvas {
+  display: block;
+  /* width:100%; height:auto set by viewer.js so canvas fills container */
+}
+
+.page-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-dim);
+  font-style: italic;
+  padding: 16px;
+  text-align: center;
+}
+
+/* ─── Link overlays ──────────────────────────────────────────────────────── */
+.link-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* the individual <a> elements capture events */
+  z-index: 2;
+}
+
+.link-annotation {
+  position: absolute;
+  pointer-events: all;
+  border-radius: 2px;
+  transition: background 0.1s;
+}
+.link-annotation:hover {
+  background: var(--link-hover);
+  outline: 1px solid rgba(80, 140, 255, 0.5);
+}
+
+/* ─── Text reference overlays (Phase 2) ─────────────────────────────────── */
+.text-ref-overlay {
+  position: absolute;
+  pointer-events: all;
+  z-index: 2;
+  border-radius: 1px;
+  /* No permanent underline — only on hover to avoid visual noise */
+}
+.text-ref-hover {
+  background: var(--link-hover);
+  text-decoration: underline dotted var(--btn-active);
+  text-underline-offset: 2px;
+}
+
+/* ─── Destination highlight flash ───────────────────────────────────────── */
+.destination-highlight {
+  position: absolute;
+  background: var(--highlight);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 3;
+  animation: highlight-fade var(--highlight-dur, 1000ms) ease-out forwards;
+}
+
+@keyframes highlight-fade {
+  0%   { opacity: 1; }
+  60%  { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+/* ─── Preview popover ────────────────────────────────────────────────────── */
+#preview-popover {
+  position: fixed;
+  z-index: 200;
+  width: 622px;        /* 620 content + 2 border */
+  max-height: 600px;
+  background: var(--popover-bg);
+  border: 1px solid var(--popover-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#preview-popover[hidden] { display: none; }
+
+#preview-label {
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--popover-border);
+  flex-shrink: 0;
+}
+
+#preview-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  /* Custom scrollbar inside popover */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+#preview-canvas {
+  display: block;
+  /* CSS width/height set dynamically */
+}
+
+#preview-error {
+  padding: 24px 16px;
+  color: var(--text-dim);
+  font-style: italic;
+  text-align: center;
+  font-size: 13px;
+}
+
+#preview-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 3px;
+  z-index: 1;
+  line-height: 1;
+}
+#preview-close:hover { background: var(--btn-bg-hover); color: var(--text); }
+
+/* Pinned popovers get a subtle indicator */
+#preview-popover.pinned {
+  border-color: var(--btn-active);
+}
+
+/* ─── Drop overlay ───────────────────────────────────────────────────────── */
+#drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: var(--drop-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--text);
+  pointer-events: none;
+  gap: 12px;
+}
+#drop-overlay[hidden] { display: none; }
+
+/* ─── Empty state ────────────────────────────────────────────────────────── */
+#empty-state {
+  position: fixed;
+  inset: 44px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 32px;
+}
+#empty-state[hidden] { display: none; }
+#empty-state .big-icon { font-size: 64px; opacity: 0.3; }
+#empty-state h2 { font-weight: 500; font-size: 20px; color: var(--text); }
+#drop-hint { font-size: 13px; }
