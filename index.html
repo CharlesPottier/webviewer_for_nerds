@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Notes</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+  <!-- ── Toolbar ───────────────────────────────────────────────────────── -->
+  <div id="toolbar">
+
+    <div class="toolbar-group">
+      <button id="btn-open" title="Open PDF file (or drag &amp; drop)">Open PDF</button>
+      <input type="file" id="file-input" accept="application/pdf" hidden>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btn-prev" title="Previous page (PageUp)">&#8249;</button>
+      <span id="page-indicator">
+        <input id="page-input" type="number" min="1" value="1"
+               title="Current page — type a number and press Enter to jump">
+        <span id="page-total">/ —</span>
+      </span>
+      <button id="btn-next" title="Next page (PageDown / Space)">&#8250;</button>
+    </div>
+
+    <div class="toolbar-spacer"></div>
+
+    <div class="toolbar-group">
+      <label for="zoom-select" style="color:var(--text-dim);font-size:12px">Zoom</label>
+      <select id="zoom-select" title="Zoom level">
+        <!-- Options populated by ui.js -->
+      </select>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btn-textrefs" class="active"
+              title="Toggle text reference detection (Phase 2)">Refs</button>
+      <button id="btn-theme" title="Toggle dark / light mode">&#9728;</button>
+    </div>
+
+  </div>
+
+  <!-- ── Empty state (shown before any PDF is opened) ─────────────────── -->
+  <div id="empty-state">
+    <div class="big-icon">&#128196;</div>
+    <h2>Math Notes Viewer</h2>
+    <p>Open a PDF with the button above, drag &amp; drop it here,<br>
+       or add <code>?file=path/to/notes.pdf</code> to the URL.</p>
+    <p id="drop-hint"></p>
+  </div>
+
+  <!-- ── Main scroll area — pages inserted here by viewer.js ──────────── -->
+  <div id="viewer-container" aria-label="PDF viewer"></div>
+
+  <!-- ── Drag-and-drop overlay ─────────────────────────────────────────── -->
+  <div id="drop-overlay" hidden>
+    <span>&#128196;</span>
+    Drop PDF here
+  </div>
+
+  <!-- Preview popover is created dynamically by preview.js and appended to body -->
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
